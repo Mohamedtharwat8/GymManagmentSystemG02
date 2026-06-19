@@ -1,0 +1,139 @@
+﻿using AutoMapper;
+using GymmanagementBLL.VieoModels.MemberSessionViewModel;
+using GymmanagementBLL.VieoModels.MemberVeioModel;
+using GymmanagementBLL.VieoModels.MemberVeiwModel;
+using GymmanagementBLL.VieoModels.PlanViewModel;
+using GymmanagementBLL.VieoModels.SessionViewModel;
+using GymmanagementBLL.VieoModels.TrainerViewModel;
+using GymmanagementPL.Data.Entity;
+using GymmanagementPL.Data.Entity.Enums;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace GymmanagementBLL
+{
+    public class MappingProfile : Profile
+    {
+        public MappingProfile()
+        {
+            MapMember();
+            MapTrainer();
+            MapSession();
+            MapPlan();
+            MapBooking();
+
+        }
+
+        private void MapPlan()
+        {
+            CreateMap<Plan, PlanViewModel>();
+            CreateMap<Plan, PlanToUpdateViewModel>().ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name));
+            CreateMap<PlanToUpdateViewModel, Plan>()
+           .ForMember(dest => dest.Name, opt => opt.Ignore())
+           .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => DateTime.Now));
+        }
+
+        private void MapSession()
+        {
+            CreateMap<Session, SessionViewModel>()
+            .ForMember(dest => dest.CategoryName, option => option.MapFrom(src => src.SessionCategory.CategoryName))
+            .ForMember(dest => dest.TrainerName, option => option.MapFrom(src => src.SessionTrainer.Name))
+            .ForMember(dest => dest.AvailableSolt, option => option.Ignore());
+
+            CreateMap<CreateSessionViewModel, Session>();
+            CreateMap<Session, UpdateSessionViewModel>().ReverseMap();
+
+            CreateMap<Trainer, TrainerSelectViewModel>();
+            CreateMap<Category, CategorySelectViewModel>()
+                .ForMember(dest=>dest.Name,opt=>opt.MapFrom(src=>src.CategoryName));
+        }
+
+        private void MapTrainer()
+        {
+            CreateMap<Trainer, TrainerViewModel>()
+.ForMember(dest => dest.Specialities, opt => opt.MapFrom(src => src.Specialities.ToString()))
+.ForMember(dest => dest.Address, opt => opt.MapFrom(src => $"{src.Address.BuildingNumber}, {src.Address.Street}, {src.Address.City}"));
+
+            CreateMap<Trainer, UpdateTrainerViewModel>()
+                .ForMember(dest => dest.Street, opt => opt.MapFrom(src => src.Address.Street))
+                .ForMember(dest => dest.City, opt => opt.MapFrom(src => src.Address.City))
+                .ForMember(dest => dest.BuildingNumber, opt => opt.MapFrom(src => src.Address.BuildingNumber));
+
+            CreateMap<UpdateTrainerViewModel, Trainer>()
+                .ForMember(dest => dest.Name, opt => opt.Ignore())
+                .AfterMap((src, dest) =>
+                {
+                    if (dest.Address == null) dest.Address = new Address(); // Prevent NullReference
+                    dest.Address.BuildingNumber = src.BuildingNumber;
+                    dest.Address.City = src.City;
+                    dest.Address.Street = src.Street;
+                    dest.UpdatedAt = DateTime.Now;
+                });
+            CreateMap<CreateTrainerViewModel, Trainer>()
+    .ForMember(dest => dest.Address, opt => opt.MapFrom(src => new Address
+    {
+        BuildingNumber = src.BuildingNumber,
+        City = src.City,
+        Street = src.Street
+    }));
+
+        }
+        private void MapMember()
+        {
+            CreateMap<CreateMemberViewModel, Member>()
+                  .ForMember(dest => dest.Address, opt => opt.MapFrom(src => new Address
+                  {
+                      BuildingNumber = src.BuildingNumber,
+                      City = src.City,
+                      Street = src.Street
+                  })).ForMember(dest => dest.HealthRecord, opt => opt.MapFrom(src => src.HealthRecord));
+
+
+            CreateMap<HealthRecordViewModel, HealthRecord>().ReverseMap();
+            CreateMap<Member, MemberViewModel>()
+           .ForMember(dest => dest.Gender, opt => opt.MapFrom(src => src.Gender.ToString()))
+            .ForMember(dest => dest.DateOfBirth, opt => opt.MapFrom(src => src.DateOfBirth.ToShortDateString()))
+            .ForMember(dest => dest.Address, opt => opt.MapFrom(src => $"{src.Address.BuildingNumber} - {src.Address.Street} - {src.Address.City}"));
+
+            CreateMap<Member, MemberToUpdateViewModel>()
+            .ForMember(dest => dest.BuildingNumber, opt => opt.MapFrom(src => src.Address.BuildingNumber))
+            .ForMember(dest => dest.City, opt => opt.MapFrom(src => src.Address.City))
+            .ForMember(dest => dest.Street, opt => opt.MapFrom(src => src.Address.Street));
+
+            CreateMap<MemberToUpdateViewModel, Member>()
+                .ForMember(dest => dest.Name, opt => opt.Ignore())
+                .ForMember(dest => dest.photo, opt => opt.Ignore())
+                .AfterMap((src, dest) =>
+                {
+                    dest.Address.BuildingNumber = src.BuildingNumber;
+                    dest.Address.City = src.City;
+                    dest.Address.Street = src.Street;
+                    dest.UpdatedAt = DateTime.Now;
+                });
+
+        }
+        private void MapBooking()
+        {
+            CreateMap<MemberSession, MemberSessionViewModel>()
+                .ForMember(dest => dest.MemberName, opt => opt.MapFrom(src => src.Member.Name))
+                .ForMember(dest => dest.BookingDate, opt => opt.MapFrom(src => src.CreatedAt.ToString()));
+            CreateMap<CreateMemberSessionViewModel, MemberSession>()
+    .ForMember(dest => dest.Member_Id, opt => opt.MapFrom(src => src.MemberId))
+    .ForMember(dest => dest.Session_Id, opt => opt.MapFrom(src => src.SessionId))
+    .ForMember(dest=> dest.IsAttended, opt => opt.Ignore())
+    .ForMember(dest => dest.UpdatedAt, opt => opt.Ignore())
+    .ForMember(dest => dest.CreatedAt, opt => opt.Ignore());
+
+
+
+
+            CreateMap<Member, MemberSelectViewModel>();
+
+
+        }
+    }
+}
